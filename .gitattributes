@@ -1,0 +1,24 @@
+# Auto-detect text files and perform LF normalization
+* text=auto
+
+# Explicitly declare text files
+*.py text diff=python
+*.js text
+*.jsx text
+*.ts text
+*.tsx text
+*.css text
+*.json text
+*.md text
+*.html text
+*.sql text
+*.yaml text
+*.yml text
+
+# Denote binary files (images, etc.) so git doesn't try to diff them
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.svg text
