@@ -1,0 +1,21 @@
+# --- Core API Framework ---
+fastapi>=0.110.0
+uvicorn[standard]>=0.27.0
+python-multipart   
+
+# --- Environment Management ---
+python-dotenv>=1.0.0
+
+# --- Database (User History) ---
+sqlmodel>=0.0.16    # Best for FastAPI (Combines SQLAlchemy + Pydantic)
+aiosqlite>=0.20.0   # Async driver for SQLite (prevents DB blocking)
+psycopg2
+
+# --- Utilities ---
+pydantic>=2.6.0     # Data validation (strict JSON schemas)
+pydantic-settings   # For managing .env variables cleanly
+
+# Auth and excryption
+python-jose[cryptography]
+passlib
+bcrypt
