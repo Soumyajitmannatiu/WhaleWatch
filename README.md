@@ -60,3 +60,14 @@ pip install -r requirements.txt
 
 # Start the server
 uvicorn app.main:app --reload
+```
+### Frontend Setup
+```bash
+# Navigate to frontend
+cd whalewatch-frontend
+
+# Install dependencies
+npm install
+
+# Start the dev server
+npm run dev
