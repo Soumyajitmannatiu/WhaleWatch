@@ -388,17 +388,21 @@ function AnalystView({ transactions: transactionsList, onRefresh, loading, viewM
  * Auditor View - Review all transactions
  */
 function AuditorView({ transactions: transactionsList, onRefresh, loading }) {
-  const [verifying, setVerifying] = useState(null);
+  const [processingId, setProcessingId] = useState(null);
+  const [processingAction, setProcessingAction] = useState(null);
 
-  const handleVerify = async (id) => {
-    setVerifying(id);
+  const handleAction = async (id, action) => {
+    setProcessingId(id);
+    setProcessingAction(action);
+    
     try {
-      await transactions.verify(id);
+      await transactions.updateStatus(id, action);
       onRefresh();
     } catch (err) {
-      alert(`Verification failed: ${err.message}`);
+      alert(`${action === 'verify' ? 'Verification' : 'Denial'} failed: ${err.message}`);
     } finally {
-      setVerifying(null);
+      setProcessingId(null);
+      setProcessingAction(null);
     }
   };
 
@@ -417,9 +421,12 @@ function AuditorView({ transactions: transactionsList, onRefresh, loading }) {
           transactions={transactionsList} 
           loading={loading}
           showVerifyButton={true}
+          showDenyButton={true}
           showOwner={true}
-          onVerify={handleVerify}
-          verifying={verifying}
+          onVerify={(id) => handleAction(id, 'verify')}
+          onDeny={(id) => handleAction(id, 'deny')}
+          processingId={processingId}
+          processingAction={processingAction}
         />
       </div>
     </div>
@@ -429,7 +436,17 @@ function AuditorView({ transactions: transactionsList, onRefresh, loading }) {
 /**
  * Reusable Transaction Table
  */
-function TransactionTable({ transactions: transactionsList, loading, showVerifyButton, onVerify, verifying, showOwner = false }) {
+function TransactionTable({ 
+  transactions: transactionsList, 
+  loading, 
+  showVerifyButton, 
+  showDenyButton = false,
+  onVerify, 
+  onDeny,
+  processingId,
+  processingAction,
+  showOwner = false 
+}) {
   const [expandedRow, setExpandedRow] = useState(null);
 
   if (loading) {
@@ -455,7 +472,7 @@ function TransactionTable({ transactions: transactionsList, loading, showVerifyB
             <th className="text-left py-3 px-4 text-gray-400 font-semibold">Status</th>
             {showOwner && <th className="text-left py-3 px-4 text-gray-400 font-semibold">Spotted By</th>}
             <th className="text-left py-3 px-4 text-gray-400 font-semibold">Date</th>
-            {showVerifyButton && <th className="text-left py-3 px-4 text-gray-400 font-semibold">Action</th>}
+            {showVerifyButton && <th className="text-left py-3 px-4 text-gray-400 font-semibold">Actions</th>}
           </tr>
         </thead>
         <tbody>
@@ -502,13 +519,24 @@ function TransactionTable({ transactions: transactionsList, loading, showVerifyB
                 {showVerifyButton && (
                   <td className="py-3 px-4" onClick={(e) => e.stopPropagation()}>
                     {txn.status === 'pending' && (
-                      <button
-                        onClick={() => onVerify(txn.id)}
-                        disabled={verifying === txn.id}
-                        className="bg-purple-600 hover:bg-purple-700 px-3 py-1 rounded text-sm transition disabled:opacity-50"
-                      >
-                        {verifying === txn.id ? 'Verifying...' : 'Verify'}
-                      </button>
+                      <div className="flex gap-2">
+                        <button
+                          onClick={() => onVerify(txn.id)}
+                          disabled={processingId === txn.id}
+                          className="bg-green-600 hover:bg-green-700 px-3 py-1 rounded text-sm transition disabled:opacity-50 disabled:cursor-not-allowed"
+                        >
+                          {processingId === txn.id && processingAction === 'verify' ? '...' : '✓ Verify'}
+                        </button>
+                        {showDenyButton && (
+                          <button
+                            onClick={() => onDeny(txn.id)}
+                            disabled={processingId === txn.id}
+                            className="bg-red-600 hover:bg-red-700 px-3 py-1 rounded text-sm transition disabled:opacity-50 disabled:cursor-not-allowed"
+                          >
+                            {processingId === txn.id && processingAction === 'deny' ? '...' : '✕ Deny'}
+                          </button>
+                        )}
+                      </div>
                     )}
                   </td>
                 )}
@@ -557,12 +585,20 @@ function StatusBadge({ status }) {
   const colors = {
     pending: 'bg-yellow-900 text-yellow-300',
     verified: 'bg-green-900 text-green-300',
+    denied: 'bg-red-900 text-red-300',
     flagged: 'bg-red-900 text-red-300',
+  };
+
+  const labels = {
+    pending: 'Pending',
+    verified: 'Verified',
+    denied: 'Denied',
+    flagged: 'Flagged',
   };
 
   return (
     <span className={`px-2 py-1 rounded text-xs ${colors[status] || 'bg-gray-700 text-gray-300'}`}>
-      {status}
+      {labels[status] || status}
     </span>
   );
 }

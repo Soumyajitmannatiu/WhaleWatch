@@ -63,9 +63,10 @@ def read_transactions(
     results = session.exec(statement).all()
     return results
 
-@router.patch("/{transaction_id}/verify", response_model=TransactionRead)
+@router.patch("/verification/{transaction_id}/{status}", response_model=TransactionRead)
 def verify_transaction(
     transaction_id: int,
+    status: Optional[str]=None,
     admin_user: User = Depends(get_current_admin), 
     session: Session = Depends(get_session)
 ):
@@ -75,8 +76,10 @@ def verify_transaction(
     transaction = session.get(Transaction, transaction_id)
     if not transaction:
         raise HTTPException(status_code=404, detail="Transaction not found")
-        
-    transaction.status = TransactionStatus.VERIFIED
+    if status == 'verified':
+        transaction.status = TransactionStatus.VERIFIED
+    elif status == 'denied':
+        transaction.status = TransactionStatus.DENIED
     session.add(transaction)
     session.commit()
     session.refresh(transaction)

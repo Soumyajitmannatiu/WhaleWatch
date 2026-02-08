@@ -56,30 +56,27 @@ export const auth = {
    * @param {string} username - email
    * @param {string} password
    */
-  login : async (email, password) => {
-  // CRITICAL: FastAPI expects 'username' and 'password' as form fields
-  // DO NOT use JSON.stringify here!
-  const formData = new URLSearchParams();
-  formData.append('username', email); // Map email -> username
-  formData.append('password', password);
+  login: async (username, password) => {
+    // MUST use URLSearchParams for x-www-form-urlencoded
+    const formData = new URLSearchParams();
+    formData.append('username', username);
+    formData.append('password', password);
 
-  const response = await fetch(`${API_BASE_URL}/auth/token`, {
-    method: 'POST',
-    headers: {
-      // Content-Type header is optional with URLSearchParams, 
-      // but good to be explicit:
-      'Content-Type': 'application/x-www-form-urlencoded',
-    },
-    body: formData, // Send the form object, not a string
-  });
+    const response = await fetch(`${API_BASE_URL}/auth/token`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/x-www-form-urlencoded',
+      },
+      body: formData,
+    });
 
-  if (!response.ok) {
-    const error = await response.json();
-    throw new Error(error.detail || 'Login failed');
-  }
+    if (!response.ok) {
+      const error = await response.json().catch(() => ({ detail: 'Login failed' }));
+      throw new Error(error.detail || 'Invalid credentials');
+    }
 
-  return response.json();
-},
+    return response.json();
+  },
 };
 
 /**
@@ -115,10 +112,41 @@ export const transactions = {
    * Verify transaction (auditor only)
    * @param {number} id
    */
-  verify: async (id) => {
-    return apiFetch(`/transactions/${id}/verify`, {
+  // verify: async (id) => {
+  //   return apiFetch(`/transactions/${id}/verification?status=$"verified"`, {
+  //     method: 'PATCH',
+  //   });
+  // },
+
+  // /**
+  //  * Deny transaction (auditor only)
+  //  * @param {number} id
+  //  */
+  // deny: async (id) => {
+  //   return apiFetch(`/transactions/${id}/verification?status=${"denied"}`, {
+  //     method: 'PATCH',
+  //   });
+  // },
+
+  /**
+   * Update transaction status (auditor only)
+   * @param {number} id
+   * @param {string} action - "verify" or "deny"
+   */
+  updateStatus: async (id, action) => {
+    if (action === 'verify') {
+      // return transactions.verify(id);
+      return apiFetch(`/transactions/verification/${id}/verified`, {
       method: 'PATCH',
     });
+    } else if (action === 'deny') {
+      // return transactions.deny(id);
+      apiFetch(`/transactions/verification/${id}/denied`, {
+      method: 'PATCH',
+    });
+    } else {
+      throw new Error(`Invalid action: ${action}`);
+    }
   },
 };
 
