@@ -8,9 +8,12 @@ import bcrypt
 from sqlmodel import Session, select
 from app.database import get_session
 from app.models import User, TokenData, UserRole
+import dotenv,os
 
-SECRET_KEY = "whale_watch_super_secret_key_change_me"
-ALGORITHM = "HS256"
+dotenv.load_dotenv()
+
+SECRET_KEY = os.getenv('SECRET_KEY','Default')
+ALGORITHM = os.getenv('ALGORITHM','HS256')
 ACCESS_TOKEN_EXPIRE_MINUTES = 30
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="auth/token")

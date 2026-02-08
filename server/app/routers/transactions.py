@@ -56,7 +56,7 @@ def read_transactions(
     # 3. Default View (No parameter provided)
     if current_user.role == UserRole.AUDITOR:
         print('sending auditor')
-        statement = select(Transaction)
+        statement = select(Transaction).where(Transaction.status==TransactionStatus.PENDING)
     else:
         statement = select(Transaction).where(Transaction.user_id == current_user.id)
         
